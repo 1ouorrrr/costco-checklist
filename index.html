@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="ko">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#123f36">
+<title>코스트코 장보기</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f5f6ef;color:#17362f;font:16px/1.5 system-ui,"Malgun Gothic",sans-serif;letter-spacing:-.03em}main{width:min(100%,850px);margin:auto;padding:18px 15px 60px}header{background:#123f36;color:white;padding:23px;border-radius:24px;position:relative;overflow:hidden}small{font-size:11px;letter-spacing:.18em;font-weight:800;color:#c8f697}h1{font-size:27px;margin:4px 0 20px;letter-spacing:-.06em}svg{position:absolute;top:16px;right:16px;width:76px;transform:rotate(8deg)}.stats,nav,h2{display:flex;align-items:center;justify-content:space-between;gap:6px}.stats{font-size:14px;color:#d6e8dc}.stats b{color:#ccfa95;font-size:18px}.bar{background:#40655a;border-radius:9px;height:8px;margin-top:11px;overflow:hidden}#fill{height:100%;background:#c8f697;transition:width .2s}nav{position:sticky;top:0;background:#f5f6ef;z-index:2;padding:14px 0}button{border:none;background:transparent;font:inherit;color:#52675e;cursor:pointer;min-height:44px;padding:0 13px;border-radius:16px;font-weight:650;font-size:14px;touch-action:manipulation}button[aria-pressed=true]{background:#173f36;color:white}#reset{margin-left:auto;padding:0 6px}#list{display:grid;gap:16px;align-items:start}section{border-radius:20px;background:white;border:1px solid #e3e8df;overflow:hidden}h2{font-size:15px;padding:15px 17px 10px;margin:0;color:#28705b}h2 span{font-size:13px;font-weight:600;color:#63786f}label{display:flex;align-items:center;gap:13px;min-height:57px;border-top:1px solid #eef1eb;margin:0 15px;font-size:17px;font-weight:560;cursor:pointer;touch-action:manipulation}input{appearance:none;flex:none;margin:0;width:26px;height:26px;border:2px solid #c7d2ca;border-radius:9px;display:grid;place-items:center}input:checked{background:#238462;border-color:#238462}input:checked:after{content:"";width:6px;height:12px;border:solid white;border-width:0 2px 2px 0;transform:translateY(-1px) rotate(45deg)}input:checked+span{color:#73837a;text-decoration:line-through}footer{text-align:center;font-size:13px;color:#62746b;padding-top:24px}form{display:flex;margin-top:18px;gap:8px}form input{flex:1;min-width:0;height:50px;border:1px solid #dce2d9;border-radius:15px;background:white;font:inherit;padding:0 14px;color:inherit}form button{background:#d2efaa;color:#183b31}#empty{text-align:center;padding:30px 0} [hidden]{display:none!important}@media(min-width:650px){#list{grid-template-columns:1fr 1fr}main{padding-top:32px}}@media(max-width:355px){svg{width:50px}button{padding:0 9px}header{padding:17px}h1{font-size:24px}}
+</style>
+<main>
+<header><small>SHOPPING LIST</small><h1>코스트코 장보기</h1>
+<svg viewBox="0 0 90 90" aria-hidden="true" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-width="4"><path stroke="#fff5d6" d="M12 16h10l11 44h41"/><path fill="#c8f697" stroke="#c8f697" d="M28 29h52l-6 22H34Z"/><path stroke="#123f36" d="m44 35 2 10m9-10v10m11-10-2 10"/><circle fill="#fff5d6" cx="41" cy="71" r="6"/><circle fill="#fff5d6" cx="69" cy="71" r="6"/><path stroke="#ffbb69" d="M55 8v12m-6-6h12m10 6 5-5"/></svg>
+<div class="stats" aria-live="polite"><span id="count"></span><b id="left"></b></div><div class="bar"><div id="fill"></div></div></header>
+<nav><button id="all" aria-pressed="true">전체</button><button id="todo" aria-pressed="false">남은 것만</button><button id="reset">체크 초기화</button></nav>
+<div id="list"></div><div id="empty" hidden>모두 담았어요! 🎉</div>
+<form id="add"><input id="item" aria-label="추가할 품목" maxlength="45" placeholder="빠진 품목이 있나요?" required><button>+ 추가</button></form>
+<footer id="save">체크 상태는 이 기기의 브라우저에 저장돼요.</footer></main>
+<script>
+const groups=[['🥩 정육·가공육','꽃갈비살','소고기 양지','돼지 등갈비','동원 도이치 비엔나'],['🍣 수산·델리','연어','회덮밥','꼬막비빔밥','로티세리 치킨','치킨'],['🥛 유제품·달걀','달걀','우유','버터'],['🌿 채소·곡물','깻잎','쌀'],['🥘 간편식·양념','오마뎅 떡볶이','누룽제비','진간장','양조간장','치킨스톡'],['🥣 시리얼·간식','콘푸로스트','아몬드','코코넛롤'],['🧺 생활용품','세탁세제']]
+const $=id=>document.getElementById(id),key='costco-checklist-v1'
+let checked=new Set(),extra=[],only=false
+function warn(){$('save').textContent='현재 브라우저에서는 자동 저장이 되지 않아요.'}
+try{const data=JSON.parse(localStorage.getItem(key)||'{}');checked=new Set(data.done||[]);extra=data.extra||[]}catch{warn()}
+function persist(){try{localStorage.setItem(key,JSON.stringify({done:[...checked],extra}))}catch{warn()}}
+const rows=[]
+function render(){
+ $('list').replaceChildren();rows.length=0
+ for(const [title,...items] of [...groups,['📝 추가 품목',...extra]]){
+ if(!items.length)continue
+ const box=document.createElement('section'),h=document.createElement('h2'),num=document.createElement('span')
+ h.textContent=title;h.append(num);box.append(h);$('list').append(box)
+ const labels=[]
+ for(const name of items){
+ const label=document.createElement('label'),input=document.createElement('input'),span=document.createElement('span')
+ input.type='checkbox';input.checked=checked.has(name);span.textContent=name
+ input.onchange=()=>{if(input.checked)checked.add(name);else checked.delete(name);persist();update()}
+ label.append(input,span);box.append(label);labels.push([input,label])
+ }
+ rows.push({box,num,labels})
+ }
+ update()
+}
+function update(){
+ let total=0,done=0
+ for(const {box,num,labels} of rows){
+ const n=labels.filter(([i])=>i.checked).length
+ num.textContent=n+' / '+labels.length;total+=labels.length;done+=n
+ box.hidden=only&&n===labels.length
+ for(const [i,l] of labels)l.hidden=only&&i.checked
+ }
+ $('count').textContent=done+' / '+total+'개 담음';$('left').textContent=total===done?'장보기 완료!':(total-done)+'개 남음'
+ $('fill').style.width=100*done/total+'%';$('empty').hidden=!only||done!==total
+ $('all').setAttribute('aria-pressed',String(!only));$('todo').setAttribute('aria-pressed',String(only))
+}
+$('all').onclick=()=>{only=false;update()};$('todo').onclick=()=>{only=true;update()}
+$('reset').onclick=()=>{if(checked.size&&confirm('모든 체크를 해제할까요? 추가한 품목은 유지됩니다.')){checked.clear();persist();render()}}
+$('add').onsubmit=e=>{e.preventDefault();let v=$('item').value.trim();if(!v)return
+ if([...groups.flatMap(g=>g.slice(1)),...extra].some(s=>s.replace(/\s/g,'')===v.replace(/\s/g,''))){alert('이미 목록에 있는 품목이에요.');return}
+ extra.push(v);$('item').value='';persist();render()}
+render()
+</script></html>
